@@ -58,7 +58,7 @@
     .product-card:hover .product-img-wrapper img { transform: scale(1.03); }
     
     /* BADGE DE CATEGORIA BLINDADA */
-    .product-badge { background-color: var(--sd-primary) !important; color: #ffffff !important; font-size: 0.75rem; font-weight: 800; padding: 6px 12px; border-radius: 20px; position: absolute; top: 15px; left: 15px; text-transform: uppercase; letter-spacing: 1px; z-index: 2; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+    .product-badge { background-color: #dc2626 !important; color: #ffffff !important; font-size: 0.75rem; font-weight: 800; padding: 6px 12px; border-radius: 20px; position: absolute; top: 15px; left: 15px; text-transform: uppercase; letter-spacing: 1px; z-index: 2; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
     .product-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 10px; }
     .product-title a { color: #111827 !important; }
     .product-title a:hover { color: var(--sd-primary) !important; }
@@ -337,7 +337,7 @@
                     <b:if cond='data:post.labels'>
                        <div class='mb-3'>
                          <b:loop values='data:post.labels' var='label'>
-                           <span class='badge me-2 text-uppercase text-white' style='background-color: var(--sd-primary); letter-spacing: 1px; font-size: 0.8rem;'><data:label.name/></span>
+                           <span class='badge me-2 text-uppercase text-white' style='background-color: #dc2626; letter-spacing: 1px; font-size: 0.8rem;'><data:label.name/></span>
                          </b:loop>
                        </div>
                     </b:if>
