@@ -115,6 +115,78 @@
     .animate-up { opacity: 0; transform: translateY(20px); transition: 0.5s ease; }
     .animate-up.visible { opacity: 1; transform: translateY(0); }
 
+    /* === PORTFOLIO FILTER === */
+    .portfolio-filter-btn {
+      background: transparent;
+      border: 2px solid var(--sd-primary);
+      color: var(--sd-primary);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin: 0 5px 10px 0;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+    }
+    .portfolio-filter-btn:hover, .portfolio-filter-btn.active {
+      background: var(--sd-primary);
+      color: #fff;
+    }
+
+    /* === IDE CODE BLOCK === */
+    .ide-code-container {
+      position: relative;
+      background: #1e1e1e !important;
+      border-radius: 8px;
+      padding: 0;
+      margin: 1.5rem 0;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .ide-code-header {
+      background: #2d2d2d;
+      padding: 8px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #404040;
+    }
+    .ide-code-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .ide-code-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .ide-dot-red { background: #ff5f56; }
+    .ide-dot-yellow { background: #ffbd2e; }
+    .ide-dot-green { background: #27c93f; }
+
+    .ide-copy-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #ccc;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ide-copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+
+    .ide-code-container pre {
+      margin: 0;
+      padding: 15px;
+      overflow-x: auto;
+      background: transparent !important;
+    }
+    .ide-code-container code {
+      color: #d4d4d4 !important;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem;
+    }
   ]]></b:skin>
 </head>
 
@@ -293,9 +365,14 @@
           </b:widget-settings>
           <b:includable id='main' var='top'>
             <b:if cond='data:view.isMultipleItems'>
-              <div class='row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4'>
+
+              <div class='text-center mb-4 animate-up' id='portfolio-filters'>
+                <!-- JS will inject the filter buttons here dynamically -->
+              </div>
+
+              <div class='row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4' id='portfolio-grid'>
                 <b:loop values='data:posts' var='post'>
-                  <div class='col'>
+                  <div class='col portfolio-item'>
                     <article class='product-card animate-up'>
                       <div class='product-img-wrapper ratio ratio-4x3'>
                         <a expr:href='data:post.url'>
@@ -319,7 +396,10 @@
                         
                         <div class='mt-auto pt-3 border-top d-flex justify-content-between align-items-center'>
                           <span class='fw-black fs-6' style='color: var(--sd-success);'>Ver Detalhes</span>
-                          <a class='btn btn-sm' expr:href='data:post.url' style='background-color: var(--sd-primary); color: white; border-radius: 6px;'><i class='bi bi-arrow-right'/></a>
+                          <div class='d-flex gap-2'>
+                            <button class='btn btn-sm btn-preview' style='background-color: transparent; border: 1px solid var(--sd-primary); color: var(--sd-primary); border-radius: 6px;' type='button' expr:data-url='data:post.url'><i class='bi bi-eye'/></button>
+                            <a class='btn btn-sm' expr:href='data:post.url' style='background-color: var(--sd-primary); color: white; border-radius: 6px;'><i class='bi bi-arrow-right'/></a>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -536,6 +616,21 @@
     </div>
   </footer>
 
+  <!-- Modal Live Preview -->
+  <div class='modal fade' id='livePreviewModal' tabindex='-1' aria-hidden='true'>
+    <div class='modal-dialog modal-xl modal-dialog-centered'>
+      <div class='modal-content bg-dark text-white' style='border-radius: 12px; overflow: hidden;'>
+        <div class='modal-header border-0 pb-0 pt-3 px-4 d-flex justify-content-between align-items-center'>
+          <h5 class='modal-title fw-black m-0' style='font-size: 1.1rem;'><i class='bi bi-laptop me-2' style='color: var(--sd-primary);'/>Live Preview</h5>
+          <button type='button' class='btn-close btn-close-white' data-bs-dismiss='modal' aria-label='Close'></button>
+        </div>
+        <div class='modal-body p-0 mt-3' style='height: 80vh;'>
+          <iframe id='livePreviewFrame' class='w-100 h-100 border-0' src='' loading='lazy'></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js'/>
   <script>
   //<![CDATA[
@@ -550,6 +645,122 @@
       if(el.classList.contains('product-card')) el.style.transitionDelay = `${(index % 3) * 0.1}s`;
       obs.observe(el);
     });
+
+    // 1. Portfolio Filter Logic
+    const filterContainer = document.getElementById('portfolio-filters');
+    const portfolioGrid = document.getElementById('portfolio-grid');
+    if (filterContainer && portfolioGrid) {
+      const items = portfolioGrid.querySelectorAll('.portfolio-item');
+      const categories = new Set(['Todos']);
+
+      // Extract categories from badges
+      items.forEach(item => {
+        const badge = item.querySelector('.product-badge');
+        if (badge) {
+          const category = badge.textContent.trim();
+          categories.add(category);
+          item.setAttribute('data-category', category);
+        } else {
+          item.setAttribute('data-category', 'Outros');
+        }
+      });
+
+      // Generate buttons
+      categories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `portfolio-filter-btn ${cat === 'Todos' ? 'active' : ''}`;
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          // Toggle active class
+          filterContainer.querySelectorAll('.portfolio-filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          // Filter items
+          items.forEach(item => {
+            if (cat === 'Todos' || item.getAttribute('data-category') === cat) {
+              item.style.display = 'block';
+              // Re-trigger animation
+              item.classList.remove('visible');
+              setTimeout(() => item.classList.add('visible'), 10);
+            } else {
+              item.style.display = 'none';
+            }
+          });
+        });
+        filterContainer.appendChild(btn);
+      });
+    }
+
+    // 2. Live Preview Logic
+    const previewButtons = document.querySelectorAll('.btn-preview');
+    const previewModal = document.getElementById('livePreviewModal');
+    const previewFrame = document.getElementById('livePreviewFrame');
+
+    if (previewButtons.length > 0 && previewModal) {
+      const bsModal = new bootstrap.Modal(previewModal);
+      previewButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const url = btn.getAttribute('data-url');
+          previewFrame.src = url;
+          bsModal.show();
+        });
+      });
+
+      previewModal.addEventListener('hidden.bs.modal', () => {
+        previewFrame.src = ''; // Clear iframe on close
+      });
+    }
+
+    // 3. Smart Copy Code Button Logic
+    const codeBlocks = document.querySelectorAll('.post-body-content pre code');
+    codeBlocks.forEach((codeEl, index) => {
+      const preEl = codeEl.parentNode;
+
+      // Wrap in IDE container
+      const container = document.createElement('div');
+      container.className = 'ide-code-container';
+
+      // Create Header
+      const header = document.createElement('div');
+      header.className = 'ide-code-header';
+
+      // Dots
+      const dots = document.createElement('div');
+      dots.className = 'ide-code-dots';
+      ['red', 'yellow', 'green'].forEach(color => {
+        const dot = document.createElement('div');
+        dot.className = `ide-code-dot ide-dot-${color}`;
+        dots.appendChild(dot);
+      });
+
+      // Copy Button
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'ide-copy-btn';
+      copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> Copiar';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(codeEl.textContent);
+          copyBtn.innerHTML = '<i class="bi bi-check2"></i> Copiado! ✅';
+          copyBtn.style.color = '#27c93f';
+          setTimeout(() => {
+            copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> Copiar';
+            copyBtn.style.color = '';
+          }, 2000);
+        } catch (err) {
+          console.error('Falha ao copiar:', err);
+        }
+      });
+
+      header.appendChild(dots);
+      header.appendChild(copyBtn);
+      container.appendChild(header);
+
+      // Replace pre element
+      preEl.parentNode.insertBefore(container, preEl);
+      container.appendChild(preEl);
+    });
+
   });
   //]]>
   </script>
